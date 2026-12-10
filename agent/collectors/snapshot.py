@@ -55,7 +55,7 @@ class SnapshotProvider:
             containers_task = asyncio.create_task(wings_collector.collect_containers(wings_url, token))
             wings_status, containers = await asyncio.gather(wings_task, containers_task)
 
-        system = system_collector.collect_system()
+        system = system_collector.collect_system(self._cfg.collect.disks)
         probe_tasks = [run_probe(p) for p in self._cfg.probes]
         probe_results = await asyncio.gather(*probe_tasks) if probe_tasks else []
 

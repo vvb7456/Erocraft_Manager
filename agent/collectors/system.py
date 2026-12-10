@@ -6,11 +6,15 @@ trivially installable on minimal hosts (NAS, low-spec generic_host).
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import time
+from collections.abc import Sequence
 
-from ..schemas import SystemMetrics
+from ..schemas import DiskMetrics, SystemMetrics
+
+log = logging.getLogger("agent.collectors.system")
 
 
 # Whole physical block devices only. Excludes partitions (e.g. sda1),
@@ -233,9 +237,51 @@ def _in_container() -> bool:
     ))
 
 
+def _collect_disks(
+    disk_mounts: Sequence[str],
+) -> tuple[int, int, float, list[DiskMetrics]]:
+    """Collect usage for each configured mount and sum them for aggregate display."""
+    mounts = tuple(disk_mounts) or ("/",)
+    total_sum = 0
+    used_sum = 0
+    avail_sum = 0
+    disks: list[DiskMetrics] = []
+
+    for mount in mounts:
+        try:
+            st = os.statvfs(mount)
+        except OSError as exc:
+            log.warning("statvfs(%s) failed: %s", mount, exc)
+            continue
+
+        # Match psutil.disk_usage semantics: exclude ext4 root-reserved blocks
+        # from the percentage denominator so freshly formatted disks don't read ~5%.
+        total = st.f_blocks * st.f_frsize
+        avail = st.f_bavail * st.f_frsize
+        used = max(0, (st.f_blocks - st.f_bfree) * st.f_frsize)
+        denom = used + avail
+        pct = round((used * 100.0 / denom) if denom else 0.0, 1)
+
+        total_sum += total
+        used_sum += used
+        avail_sum += avail
+        disks.append(
+            DiskMetrics(
+                mount=mount,
+                total_mb=total // (1024 * 1024),
+                used_mb=used // (1024 * 1024),
+                pct=pct,
+            )
+        )
+
+    agg_denom = used_sum + avail_sum
+    agg_pct = (used_sum * 100.0 / agg_denom) if agg_denom else 0.0
+    return total_sum, used_sum, agg_pct, disks
+
+
 # ---- public collector ----
 
-def collect_system() -> SystemMetrics:
+def collect_system(disk_mounts: Sequence[str] = ("/",)) -> SystemMetrics:
     """Collect a single system snapshot.
 
     First call's CPU% is 0 (no baseline). Caller is responsible for cadence:
@@ -266,26 +312,7 @@ def collect_system() -> SystemMetrics:
         _swap_pct,
     ) = _mem_swap_kib()
 
-    try:
-        st = os.statvfs("/")
-        # Match psutil.disk_usage("/") semantics:
-        #   total = f_blocks * f_frsize  (full size, includes reserved)
-        #   used  = (f_blocks - f_bfree) * f_frsize  (NOT free for ANY user)
-        #   avail = f_bavail * f_frsize  (free for non-superuser)
-        #   percent = used / (used + avail)  — reserved blocks are NOT
-        #     counted as "used" for the percentage, otherwise ext4's
-        #     default 5% reserved blocks would inflate disk_pct on every
-        #     freshly formatted filesystem and break continuity with the
-        #     legacy psutil-based metrics.
-        disk_total = st.f_blocks * st.f_frsize
-        disk_avail = st.f_bavail * st.f_frsize
-        disk_used = (st.f_blocks - st.f_bfree) * st.f_frsize
-        disk_used = max(0, disk_used)
-        denom = disk_used + disk_avail
-        disk_pct = (disk_used * 100.0 / denom) if denom else 0.0
-    except OSError:
-        disk_total = disk_used = 0
-        disk_pct = 0.0
+    disk_total, disk_used, disk_pct, disks = _collect_disks(disk_mounts)
 
     rx_total, tx_total = _read_net_totals()
     now = time.monotonic()
@@ -338,6 +365,7 @@ def collect_system() -> SystemMetrics:
         disk_total_mb=disk_total // (1024 * 1024),
         disk_used_mb=disk_used // (1024 * 1024),
         disk_pct=round(disk_pct, 1),
+        disks=disks,
         net_rx_bytes_sec=rx_bps,
         net_tx_bytes_sec=tx_bps,
         disk_read_bytes_sec=dr_bps,

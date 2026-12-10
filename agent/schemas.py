@@ -11,6 +11,13 @@ from .contracts import CommandFailure, CommandSuccess
 
 # ---------- collectors ----------
 
+class DiskMetrics(BaseModel):
+    mount: str
+    total_mb: int
+    used_mb: int
+    pct: float
+
+
 class SystemMetrics(BaseModel):
     cpu_pct: float
     cpu_count: int
@@ -23,6 +30,7 @@ class SystemMetrics(BaseModel):
     disk_total_mb: int
     disk_used_mb: int
     disk_pct: float
+    disks: list[DiskMetrics] = Field(default_factory=list)
     net_rx_bytes_sec: int | None = None
     net_tx_bytes_sec: int | None = None
     disk_read_bytes_sec: int | None = None

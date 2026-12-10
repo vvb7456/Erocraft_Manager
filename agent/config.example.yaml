@@ -26,6 +26,11 @@ wings:
 
 collect:
   cache_ttl_sec: 5
+  # Mount paths to monitor. Defaults to ["/"]. Capacity is summed for
+  # dashboard display while alerts evaluate each mount independently.
+  # disks:
+  #   - /
+  #   - /home/daemon-data
 
 probes:
   # End-to-end reachability through a proxy (validates forwarding + measures

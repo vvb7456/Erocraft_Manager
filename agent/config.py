@@ -17,6 +17,7 @@ agent.yaml schema:
 
     collect:
       cache_ttl_sec: 5
+      disks: ["/"]                       # 可选；默认仅监控 /，多盘按列表填写挂载点
 
     probes:
       - name: clash_proxy
@@ -248,6 +249,34 @@ class WingsSection(BaseModel):
 
 class CollectSection(BaseModel):
     cache_ttl_sec: int = 5
+    disks: list[str] = Field(default_factory=lambda: ["/"])
+
+    @field_validator("disks", mode="before")
+    @classmethod
+    def _normalize_disks(cls, value: object) -> list[str]:
+        if value is None:
+            return ["/"]
+        if isinstance(value, str):
+            raw_items: list[object] = [value]
+        elif isinstance(value, list):
+            raw_items = value
+        else:
+            raise ValueError("collect.disks must be a list of mount paths")
+
+        result: list[str] = []
+        seen: set[str] = set()
+        for item in raw_items:
+            if not isinstance(item, str):
+                raise ValueError("collect.disks entries must be strings")
+            mount = item.strip()
+            if not mount:
+                continue
+            if mount != "/":
+                mount = mount.rstrip("/") or "/"
+            if mount not in seen:
+                seen.add(mount)
+                result.append(mount)
+        return result or ["/"]
 
 
 class ProbeConfig(BaseModel):

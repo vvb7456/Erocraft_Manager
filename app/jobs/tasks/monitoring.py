@@ -174,6 +174,27 @@ async def _maybe_notify(
     await monitoring_alert(db, alert=alert_obj, host_name=host_name, kind=kind, cooldown_min=config.cooldown_min)
 
 
+def _parse_disk_samples(disks: list[Any] | None) -> list[tuple[str, float]]:
+    """Extract valid (mount, pct) pairs from agent `system.disks` payload."""
+    if not disks:
+        return []
+    result: list[tuple[str, float]] = []
+    for item in disks:
+        if not isinstance(item, dict):
+            continue
+        mount = item.get("mount")
+        pct = item.get("pct")
+        if isinstance(mount, str) and mount and isinstance(pct, (int, float)) and not isinstance(pct, bool):
+            result.append((mount, float(pct)))
+    return result
+
+
+def _format_disk_alert_message(exceeded: list[tuple[str, float]], threshold: float) -> str:
+    ranked = sorted(exceeded, key=lambda item: item[1], reverse=True)
+    detail = ", ".join(f"{mount} {pct:g}%" for mount, pct in ranked)
+    return f"Disk {detail} > {threshold:g}%"[:500]
+
+
 async def _check_alerts(
     db: AsyncSession,
     metrics: HostMetrics,
@@ -181,6 +202,7 @@ async def _check_alerts(
     config: HostAlertConfig,
     host_name: str,
     is_wings: bool = False,
+    disks: list[Any] | None = None,
 ) -> None:
     host_id = config.host_id
     now = utc_naive_now()
@@ -325,7 +347,27 @@ async def _check_alerts(
     disk_crit = float(disk_rule.get("critical_threshold") or 95)
     critical_rule = config.rule("disk_critical")
     disk_crit = float(critical_rule.get("critical_threshold") or disk_crit)
-    if metrics.disk_pct is not None:
+    disk_samples = _parse_disk_samples(disks)
+    if disk_samples:
+        crit_disks = [(m, p) for m, p in disk_samples if p > disk_crit]
+        warn_disks = [(m, p) for m, p in disk_samples if p > disk_warn]
+        if crit_disks and config.type_enabled("disk_critical"):
+            await _raise_or_skip(db, host_id, "disk_critical", "critical",
+                                 _format_disk_alert_message(crit_disks, disk_crit),
+                                 now, config=config, host_name=host_name)
+            await _auto_resolve(db, host_id, "disk_high", now, host_name=host_name)
+        elif warn_disks:
+            await _raise_or_skip(db, host_id, "disk_high", "warning",
+                                 _format_disk_alert_message(warn_disks, disk_warn),
+                                 now, config=config, host_name=host_name)
+            await _auto_resolve(db, host_id, "disk_critical", now,
+                                config=config, host_name=host_name)
+        else:
+            await _auto_resolve(db, host_id, "disk_high", now,
+                                config=config, host_name=host_name)
+            await _auto_resolve(db, host_id, "disk_critical", now,
+                                config=config, host_name=host_name)
+    elif metrics.disk_pct is not None:
         if metrics.disk_pct > disk_crit and config.type_enabled("disk_critical"):
             await _raise_or_skip(db, host_id, "disk_critical", "critical",
                                  f"Disk {metrics.disk_pct}% > {disk_crit}%",
@@ -434,6 +476,7 @@ async def _raise_or_skip(
     )
     open_row = existing.scalar_one_or_none()
     if open_row is not None:
+        open_row.message = message
         if config is not None:
             await _maybe_notify(
                 db, config,
@@ -603,11 +646,13 @@ async def _collect_host(host: ManagerHost, *, interval: int) -> None:
                 await db.execute(update(ManagerHost).where(ManagerHost.id == host.id).values(last_seen_at=now))
             await db.commit()
 
+        sys_disks = (payload.get("system") or {}).get("disks") if payload else None
         # Alert failures can roll back their own changes, but never an accepted sample.
         async with session_factory() as db:
             await _check_alerts(
                 db, metrics, config=config, host_name=host.name,
                 is_wings=host.kind == host_registry.KIND_WINGS_NODE,
+                disks=sys_disks,
             )
             await _check_probe_alerts(db, probes=probes, config=config, host_name=host.name)
             await db.commit()
