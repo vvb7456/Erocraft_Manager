@@ -192,8 +192,8 @@ def compute_ssh_public_key_fingerprint(raw_key: str) -> str | None:
     encoded = material.encode("utf-8")
     if material.startswith("-----BEGIN "):
         try:
-            pub = serialization.load_pem_public_key(encoded)
-            openssh_line = pub.public_bytes(
+            pem_pub = serialization.load_pem_public_key(encoded)
+            openssh_line = pem_pub.public_bytes(
                 serialization.Encoding.OpenSSH,
                 serialization.PublicFormat.OpenSSH,
             ).decode("ascii")
@@ -203,8 +203,8 @@ def compute_ssh_public_key_fingerprint(raw_key: str) -> str | None:
             return None
 
     try:
-        pub = serialization.load_ssh_public_key(encoded)
-        openssh_line = pub.public_bytes(
+        ssh_pub = serialization.load_ssh_public_key(encoded)
+        openssh_line = ssh_pub.public_bytes(
             serialization.Encoding.OpenSSH,
             serialization.PublicFormat.OpenSSH,
         ).decode("ascii")
