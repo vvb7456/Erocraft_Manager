@@ -523,6 +523,8 @@ async def reconcile_refund_endpoint(
     refund = await db.scalar(
         select(BillingRefund).where(BillingRefund.id == refund_id)
     )
+    if refund is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="退款记录不存在")
     if refund is None or refund.order_id != order_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="退款记录不存在")
     try:
@@ -534,6 +536,8 @@ async def reconcile_refund_endpoint(
     refund = await db.scalar(
         select(BillingRefund).where(BillingRefund.id == refund_id)
     )
+    if refund is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="退款记录不存在")
     await log_manager_activity(
         db,
         actor=admin.username,
