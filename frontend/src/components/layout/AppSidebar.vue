@@ -43,6 +43,7 @@ const groups = computed<NavGroup[]>(() => isUserLayout.value ? [
 ] : [
   { label: t('nav.overview'), items: [
     { page: 'dashboard', icon: 'dashboard', labelKey: 'dashboard.title' },
+    { page: 'admin-revenue', icon: 'monitoring', labelKey: 'nav.adminRevenue' },
   ] },
   { label: t('nav.operations'), items: [
     { page: 'servers', icon: 'dns', labelKey: 'servers.title' },

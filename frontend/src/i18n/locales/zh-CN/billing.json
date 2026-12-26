@@ -276,6 +276,53 @@
         "wontfix": "不处理"
       }
     },
+    "revenue": {
+      "pageTitle": "财务概览",
+      "exportCsv": "导出 CSV",
+      "exportDone": "已导出 CSV 文件",
+      "presetPrefix": "时段",
+      "presets": {
+        "today": "今日",
+        "7d": "近 7 天",
+        "30d": "近 30 天",
+        "thisMonth": "本月",
+        "lastMonth": "上月",
+        "365d": "近一年",
+        "custom": "自定义"
+      },
+      "dateFrom": "开始日期",
+      "dateTo": "结束日期",
+      "kpi": {
+        "net": "净收款",
+        "received": "总收款",
+        "refunded": "退款总额",
+        "orders": "成交笔数",
+        "payingUsers": "付款人数",
+        "avgOrder": "客单价",
+        "refundCount": "退款笔数",
+        "refundRate": "退款率"
+      },
+      "section": {
+        "trend": "收款趋势",
+        "source": "来源统计",
+        "byPlan": "套餐分布",
+        "byKind": "订单类型"
+      },
+      "col": {
+        "source": "来源",
+        "plan": "套餐",
+        "kind": "类型",
+        "received": "总收款",
+        "refunded": "退款",
+        "net": "净收款",
+        "orders": "订单数",
+        "share": "占比"
+      },
+      "empty": "所选时间段内暂无收款或退款记录",
+      "invalidRange": "开始日期不能晚于结束日期",
+      "retry": "重试",
+      "loadFailed": "加载营收数据失败，请稍后重试"
+    },
     "orders": {
       "searchPlaceholder": "搜索订单",
       "filterAllStatus": "全部",

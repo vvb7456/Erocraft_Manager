@@ -276,6 +276,53 @@
         "wontfix": "Won't Fix"
       }
     },
+    "revenue": {
+      "pageTitle": "Financial Overview",
+      "exportCsv": "Export CSV",
+      "exportDone": "CSV exported",
+      "presetPrefix": "Range",
+      "presets": {
+        "today": "Today",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "365d": "Last 365 days",
+        "custom": "Custom"
+      },
+      "dateFrom": "From",
+      "dateTo": "To",
+      "kpi": {
+        "net": "Net Revenue",
+        "received": "Gross Received",
+        "refunded": "Total Refunded",
+        "orders": "Orders",
+        "payingUsers": "Customers",
+        "avgOrder": "Avg. Order",
+        "refundCount": "Refund Count",
+        "refundRate": "Refund Rate"
+      },
+      "section": {
+        "trend": "Revenue Trend",
+        "source": "Sources",
+        "byPlan": "Plans",
+        "byKind": "Order Types"
+      },
+      "col": {
+        "source": "Source",
+        "plan": "Plan",
+        "kind": "Type",
+        "received": "Received",
+        "refunded": "Refunded",
+        "net": "Net",
+        "orders": "Orders",
+        "share": "Share"
+      },
+      "empty": "No revenue or refund records in this period",
+      "invalidRange": "Start date cannot be later than end date",
+      "retry": "Retry",
+      "loadFailed": "Failed to load revenue data. Please try again."
+    },
     "orders": {
       "searchPlaceholder": "Search orders",
       "filterAllStatus": "All statuses",

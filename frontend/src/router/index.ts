@@ -307,6 +307,7 @@ const router = createRouter({
       name: 'admin-billing',
       redirect: (to) => {
         const raw = Array.isArray(to.query.tab) ? to.query.tab[0] : to.query.tab
+        if (raw === 'revenue') return { name: 'admin-revenue' }
         if (raw === 'plans') return { name: 'admin-plans' }
         if (raw === 'redemption-api') return { name: 'settings', query: { tab: 'redemption' } }
         if (raw && ['coupon-templates', 'coupons', 'redemption-batches'].includes(raw)) {
@@ -316,6 +317,12 @@ const router = createRouter({
         delete rest.tab
         return { name: 'admin-orders', query: rest }
       },
+      meta: { admin: true },
+    },
+    {
+      path: '/admin/billing/revenue',
+      name: 'admin-revenue',
+      component: () => import('@/pages/admin/AdminRevenuePage.vue'),
       meta: { admin: true },
     },
     {

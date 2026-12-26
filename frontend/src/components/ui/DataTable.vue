@@ -7,21 +7,26 @@ import EmptyState from './EmptyState.vue'
 
 const props = withDefaults(defineProps<{
   items: any[]
-  page: number
-  totalPages: number
-  perPage: number
+  page?: number
+  totalPages?: number
+  perPage?: number
   maxPerPage?: number
   perPageLabel?: string
   loading?: boolean
   emptyIcon?: string
   emptyText?: string
   rowKey?: string
+  hidePagination?: boolean
 }>(), {
+  page: 1,
+  totalPages: 1,
+  perPage: 20,
   perPageLabel: '',
   maxPerPage: 500,
   loading: false,
   emptyIcon: 'table_rows',
   rowKey: 'id',
+  hidePagination: false,
 })
 
 const { t } = useI18n({ useScope: 'global' })
@@ -156,7 +161,7 @@ function submitJump() {
     </div>
 
     <!-- Pagination footer -->
-    <div class="dt-footer" :class="{ 'dt-footer--mobile': isMobile }">
+    <div v-if="!hidePagination" class="dt-footer" :class="{ 'dt-footer--mobile': isMobile }">
       <div class="dt-footer-spacer" />
       <div class="dt-pagination">
         <button class="dt-page-btn" :disabled="page <= 1" @click="emit('update:page', 1)">

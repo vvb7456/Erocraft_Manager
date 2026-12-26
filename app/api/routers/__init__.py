@@ -6,6 +6,7 @@ from app.api.routers.auth import router as auth_router
 from app.api.routers.admin_billing_settings import router as admin_billing_settings_router
 from app.api.routers.admin_billing_plans import router as admin_billing_plans_router
 from app.api.routers.admin_billing_orders import router as admin_billing_orders_router
+from app.api.routers.admin_billing_revenue import router as admin_billing_revenue_router
 from app.api.routers.admin_billing_incidents import router as admin_billing_incidents_router
 from app.api.routers.admin_billing_coupon_templates import router as admin_billing_coupon_templates_router
 from app.api.routers.admin_billing_coupons import router as admin_billing_coupons_router
@@ -55,6 +56,7 @@ api_router.include_router(auth_router)
 api_router.include_router(admin_billing_settings_router)
 api_router.include_router(admin_billing_plans_router)
 api_router.include_router(admin_billing_orders_router)
+api_router.include_router(admin_billing_revenue_router)
 api_router.include_router(admin_billing_incidents_router)
 api_router.include_router(admin_billing_coupon_templates_router)
 api_router.include_router(admin_billing_coupons_router)
