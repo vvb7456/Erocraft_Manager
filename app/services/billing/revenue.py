@@ -78,9 +78,9 @@ def local_date_range_to_utc(
     return utc_start, utc_end
 
 
-def _utc_naive_to_local_date(dt: datetime, tz: ZoneInfo) -> date:
+def _utc_naive_to_local_dt(dt: datetime, tz: ZoneInfo) -> datetime:
     aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
-    return aware.astimezone(tz).date()
+    return aware.astimezone(tz)
 
 
 def _normalize_channel(raw: str | None) -> str:
@@ -89,7 +89,10 @@ def _normalize_channel(raw: str | None) -> str:
     return mapped if mapped in _KNOWN_CHANNELS else "other"
 
 
-def _bucket_key_for_date(d: date, granularity: RevenueGranularity) -> str:
+def _bucket_key_for_dt(local_dt: datetime, granularity: RevenueGranularity) -> str:
+    if granularity == "hour":
+        return f"{local_dt.hour:02d}:00"
+    d = local_dt.date()
     if granularity == "day":
         return d.isoformat()
     if granularity == "week":
@@ -104,6 +107,11 @@ def _build_empty_buckets(
     granularity: RevenueGranularity,
 ) -> list[tuple[str, date, date]]:
     buckets: list[tuple[str, date, date]] = []
+    if granularity == "hour":
+        for hour in range(24):
+            buckets.append((f"{hour:02d}:00", date_from, date_to))
+        return buckets
+
     if granularity == "day":
         cur = date_from
         while cur <= date_to:
@@ -186,6 +194,10 @@ async def get_revenue_report(
     if (date_to - date_from).days > MAX_RANGE_DAYS:
         raise InvalidDateRange("查询时间跨度不能超过 5 年")
 
+    effective_granularity: RevenueGranularity = (
+        "day" if granularity == "hour" and date_from != date_to else granularity
+    )
+
     utc_start, utc_end = local_date_range_to_utc(date_from, date_to, tz_name)
     assert utc_start is not None and utc_end is not None
 
@@ -228,7 +240,7 @@ async def get_revenue_report(
     )
     order_rows = (await db.execute(orders_stmt)).all()
 
-    bucket_defs = _build_empty_buckets(date_from, date_to, granularity)
+    bucket_defs = _build_empty_buckets(date_from, date_to, effective_granularity)
     bucket_acc: dict[str, _Acc] = {key: _Acc() for key, _, _ in bucket_defs}
 
     channel_acc: dict[str, _Acc] = defaultdict(_Acc)
@@ -245,8 +257,8 @@ async def get_revenue_report(
         received = int(row.received_fen)
         refunded = min(int(row.refunded_fen or 0), received)
         has_refund = 1 if refunded > 0 else 0
-        local_day = _utc_naive_to_local_date(row.effective_ts, tz)
-        bkey = _bucket_key_for_date(local_day, granularity)
+        local_dt = _utc_naive_to_local_dt(row.effective_ts, tz)
+        bkey = _bucket_key_for_dt(local_dt, effective_granularity)
         ch = _normalize_channel(row.channel or row.inv_gateway_code)
         kind = str(row.kind)
         pkey, pname = _plan_key_and_label(row.plan_id, row.plan_snapshot)
@@ -342,7 +354,7 @@ async def get_revenue_report(
         timezone=tz_name,
         date_from=date_from.isoformat(),
         date_to=date_to.isoformat(),
-        granularity=granularity,
+        granularity=effective_granularity,
         summary=RevenueSummaryOut(
             received_fen=total_received,
             refunded_fen=total_refunded,
@@ -527,6 +539,10 @@ async def export_revenue_csv(
         raise InvalidDateRange("开始日期不能晚于结束日期")
     if (date_to - date_from).days > MAX_RANGE_DAYS:
         raise InvalidDateRange("查询时间跨度不能超过 5 年")
+
+    effective_granularity: RevenueGranularity = (
+        "day" if granularity == "hour" and date_from != date_to else granularity
+    )
 
     utc_start, utc_end = local_date_range_to_utc(date_from, date_to, tz_name)
     assert utc_start is not None and utc_end is not None

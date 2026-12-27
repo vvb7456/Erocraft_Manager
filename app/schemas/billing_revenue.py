@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-RevenueGranularity = Literal["day", "week", "month"]
+RevenueGranularity = Literal["hour", "day", "week", "month"]
 
 
 class RevenueSummaryOut(BaseModel):

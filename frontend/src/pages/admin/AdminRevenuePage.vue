@@ -29,7 +29,7 @@ use([BarChart, PieChart, GridComponent, TooltipComponent, CanvasRenderer])
 
 defineOptions({ name: 'AdminRevenuePage' })
 
-type Granularity = 'day' | 'week' | 'month'
+type Granularity = 'hour' | 'day' | 'week' | 'month'
 type PresetKey = 'today' | '7d' | '30d' | 'thisMonth' | 'lastMonth' | '365d' | 'custom'
 
 interface RevenueSummary {
@@ -103,6 +103,7 @@ const presetOptions = computed(() => [
 function autoGranularity(from: string, to: string): Granularity {
   if (!from || !to) return 'day'
   const diffDays = Math.round((parseYmd(to).getTime() - parseYmd(from).getTime()) / 86_400_000) + 1
+  if (diffDays <= 1) return 'hour'
   if (diffDays <= 60) return 'day'
   if (diffDays <= 180) return 'week'
   return 'month'
@@ -262,6 +263,9 @@ function kindColor(key: string): string {
 }
 
 function bucketLabel(b: RevenueBucket): string {
+  if (activeGranularity.value === 'hour') {
+    return `${b.start_date} ${b.key}`
+  }
   if (activeGranularity.value === 'week') {
     return `${b.start_date} ~ ${b.end_date}`
   }
