@@ -540,10 +540,6 @@ async def export_revenue_csv(
     if (date_to - date_from).days > MAX_RANGE_DAYS:
         raise InvalidDateRange("查询时间跨度不能超过 5 年")
 
-    effective_granularity: RevenueGranularity = (
-        "day" if granularity == "hour" and date_from != date_to else granularity
-    )
-
     utc_start, utc_end = local_date_range_to_utc(date_from, date_to, tz_name)
     assert utc_start is not None and utc_end is not None
 
